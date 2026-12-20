@@ -1,0 +1,248 @@
+DATE TABLE (New table)
+----------------------
+DimDate =
+ADDCOLUMNS(
+    CALENDAR(DATE(2025, 1, 1), DATE(2025, 12, 31)),
+    "Year", YEAR([Date]),
+    "Month Number", MONTH([Date]),
+    "Month", FORMAT([Date], "MMM"),
+    "Year Month", FORMAT([Date], "yyyy-MM"),
+    "Year Month Sort", YEAR([Date]) * 100 + MONTH([Date])
+)
+
+Mark as date table using DimDate[Date].
+Sort Month by Month Number; Year Month by Year Month Sort.
+Sort DimPlayers[risk_level] by DimPlayers[risk_sort_order].
+
+PAYMENTS (FactPayments)
+-----------------------
+Total Attempts = COUNTROWS(FactPayments)
+
+Successful Transactions =
+CALCULATE([Total Attempts], KEEPFILTERS(FactPayments[payment_status] = "successful"))
+
+Declined Transactions =
+CALCULATE([Total Attempts], KEEPFILTERS(FactPayments[payment_status] = "declined"))
+
+Decisioned Attempts = [Successful Transactions] + [Declined Transactions]
+
+Payment Approval Rate = DIVIDE([Successful Transactions], [Decisioned Attempts])
+
+Attempt Success Rate = DIVIDE([Successful Transactions], [Total Attempts])
+
+Deposit Volume =
+CALCULATE(
+    SUM(FactPayments[amount]),
+    KEEPFILTERS(FactPayments[transaction_type] = "deposit"),
+    KEEPFILTERS(FactPayments[payment_status] = "successful")
+)
+
+Withdrawal Volume =
+CALCULATE(
+    SUM(FactPayments[amount]),
+    KEEPFILTERS(FactPayments[transaction_type] = "withdrawal"),
+    KEEPFILTERS(FactPayments[payment_status] = "successful")
+)
+
+Processing Fees = SUM(FactPayments[fee_amount])
+
+Avg Processing Time ms =
+CALCULATE(
+    AVERAGE(FactPayments[processing_time_ms]),
+    KEEPFILTERS(FactPayments[payment_status] IN {"successful", "declined"})
+)
+
+Approval Rate Previous Month =
+CALCULATE([Payment Approval Rate], DATEADD(DimDate[Date], -1, MONTH))
+
+MoM Approval Change pp =
+VAR PriorRate = [Approval Rate Previous Month]
+VAR CurrentRate = [Payment Approval Rate]
+RETURN
+    IF(
+        NOT ISBLANK(PriorRate) && NOT ISBLANK(CurrentRate),
+        100 * (CurrentRate - PriorRate)
+    )
+
+CHARGEBACKS (FactPayments)
+-------------------------
+Eligible Card Deposits =
+CALCULATE(
+    [Total Attempts],
+    KEEPFILTERS(FactPayments[is_chargeback_eligible] = TRUE())
+)
+
+Chargebacks =
+CALCULATE(
+    COUNT(FactPayments[chargeback_id]),
+    KEEPFILTERS(FactPayments[is_chargeback_eligible] = TRUE())
+)
+
+Chargeback Rate = DIVIDE([Chargebacks], [Eligible Card Deposits])
+
+Disputed Amount =
+CALCULATE(
+    SUM(FactPayments[chargeback_amount]),
+    KEEPFILTERS(FactPayments[is_chargeback_eligible] = TRUE())
+)
+
+Lost Chargeback Amount =
+CALCULATE(
+    [Disputed Amount],
+    KEEPFILTERS(FactPayments[chargeback_status] = "lost")
+)
+
+Won Chargebacks =
+CALCULATE([Chargebacks], KEEPFILTERS(FactPayments[chargeback_status] = "won"))
+
+Lost Chargebacks =
+CALCULATE([Chargebacks], KEEPFILTERS(FactPayments[chargeback_status] = "lost"))
+
+Chargeback Win Rate =
+DIVIDE([Won Chargebacks], [Won Chargebacks] + [Lost Chargebacks])
+
+Fraud and chargeback amounts must not be added together: overlap is unknown.
+Chargeback dates refer to original deposit dates, not dispute opening dates.
+November has partial eligible coverage; December has no eligible deposits.
+Do not filter the entire page to nonblank chargeback_status: that would
+remove the denominator (successful deposits without a chargeback).
+
+FRAUD (FactFraud)
+-----------------
+Fraud Cases = COUNTROWS(FactFraud)
+
+Confirmed Fraud Cases =
+CALCULATE([Fraud Cases], KEEPFILTERS(FactFraud[case_status] = "confirmed"))
+
+Confirmed Fraud Loss =
+CALCULATE(
+    SUM(FactFraud[financial_loss]),
+    KEEPFILTERS(FactFraud[case_status] = "confirmed")
+)
+
+Avg Confirmed Case Loss =
+DIVIDE([Confirmed Fraud Loss], [Confirmed Fraud Cases])
+
+KYC (FactKYC)
+-------------
+KYC Checks = COUNTROWS(FactKYC)
+
+Approved KYC Checks =
+CALCULATE([KYC Checks], KEEPFILTERS(FactKYC[check_status] = "approved"))
+
+Rejected KYC Checks =
+CALCULATE([KYC Checks], KEEPFILTERS(FactKYC[check_status] = "rejected"))
+
+KYC Approval Rate =
+DIVIDE([Approved KYC Checks], [Approved KYC Checks] + [Rejected KYC Checks])
+
+Avg KYC Completion Hours =
+CALCULATE(
+    AVERAGE(FactKYC[completed_check_hours]),
+    KEEPFILTERS(FactKYC[check_status] IN {"approved", "rejected"})
+)
+
+PLAYER RISK (DimPlayers)
+-----------------------
+Total Players = COUNTROWS(DimPlayers)
+
+High Risk Players =
+CALCULATE([Total Players], KEEPFILTERS(DimPlayers[risk_level] = "high"))
+
+High Risk Share = DIVIDE([High Risk Players], [Total Players])
+
+Identity Approved Players =
+CALCULATE([Total Players], KEEPFILTERS(DimPlayers[identity_status] = "approved"))
+
+Identity Coverage = DIVIDE([Identity Approved Players], [Total Players])
+
+Avg Risk Score = AVERAGE(DimPlayers[risk_score])
+
+Player risk/identity measures are snapshot measures. Date and provider
+filters do not flow back from fact tables to DimPlayers. Do not present
+them as historical daily or monthly risk values.
+
+A/B TEST (FactPayments)
+----------------------
+Use the full experiment, with experiment_name = Deposit authorisation test.
+No date/provider/country/status slicers or other cross-filtering on the
+full-experiment significance cards. A subset is not the original test.
+
+AB Participants =
+CALCULATE(
+    [Total Attempts],
+    KEEPFILTERS(NOT ISBLANK(FactPayments[experiment_id]))
+)
+
+AB Successful Deposits =
+CALCULATE(
+    [Successful Transactions],
+    KEEPFILTERS(NOT ISBLANK(FactPayments[experiment_id]))
+)
+
+AB Success Rate = DIVIDE([AB Successful Deposits], [AB Participants])
+
+AB Participants A =
+CALCULATE([AB Participants], FactPayments[experiment_variant] = "A")
+
+AB Participants B =
+CALCULATE([AB Participants], FactPayments[experiment_variant] = "B")
+
+AB Successes A =
+CALCULATE([AB Successful Deposits], FactPayments[experiment_variant] = "A")
+
+AB Successes B =
+CALCULATE([AB Successful Deposits], FactPayments[experiment_variant] = "B")
+
+AB Success Rate A = DIVIDE([AB Successes A], [AB Participants A])
+
+AB Success Rate B = DIVIDE([AB Successes B], [AB Participants B])
+
+AB Absolute Lift pp =
+IF(
+    [AB Participants A] > 0 && [AB Participants B] > 0,
+    100 * ([AB Success Rate B] - [AB Success Rate A])
+)
+
+AB Relative Lift =
+IF(
+    [AB Participants A] > 0 && [AB Participants B] > 0,
+    DIVIDE([AB Success Rate B] - [AB Success Rate A], [AB Success Rate A])
+)
+
+AB Z Score =
+VAR NA = [AB Participants A]
+VAR NB = [AB Participants B]
+VAR XA = [AB Successes A]
+VAR XB = [AB Successes B]
+VAR Pooled = DIVIDE(XA + XB, NA + NB)
+VAR Valid =
+    XA >= 5 && NA - XA >= 5 && XB >= 5 && NB - XB >= 5
+    && NA * Pooled >= 5 && NA * (1 - Pooled) >= 5
+    && NB * Pooled >= 5 && NB * (1 - Pooled) >= 5
+VAR SE =
+    SQRT(Pooled * (1 - Pooled) * (DIVIDE(1, NA) + DIVIDE(1, NB)))
+RETURN
+    IF(
+        Valid,
+        DIVIDE([AB Success Rate B] - [AB Success Rate A], SE)
+    )
+
+AB Test Result =
+VAR Z = [AB Z Score]
+RETURN
+    IF(
+        ISBLANK(Z),
+        "Insufficient data",
+        IF(ABS(Z) >= 1.959963984540054, "Statistically significant", "Not significant")
+    )
+
+FORMATTING
+----------
+For rates, shares and AB Relative Lift: Percentage with 2 decimals.
+These measures return fractions, not already-multiplied percentages.
+For MoM Approval Change pp and AB Absolute Lift pp: Decimal number,
+2 decimals (these are already percentage points).
+For amounts, fees and losses: EUR currency, 2 decimals.
+For counts: whole number with thousands separator.
+For durations and score: decimal/whole number as appropriate.

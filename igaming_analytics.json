@@ -1,0 +1,81 @@
+{
+    "name": "iGaming Analytics",
+    "dataColors": [
+        "#2563A6",
+        "#0E8278",
+        "#D18A19",
+        "#C2414D",
+        "#182C42",
+        "#94A3B8"
+    ],
+    "background": "#F1F5F9",
+    "foreground": "#182C42",
+    "tableAccent": "#2563A6",
+    "good": "#0E8278",
+    "neutral": "#D18A19",
+    "bad": "#C2414D",
+    "textClasses": {
+        "title": {
+            "fontFace": "Segoe UI",
+            "fontSize": 13,
+            "color": "#182C42"
+        },
+        "label": {
+            "fontFace": "Segoe UI",
+            "fontSize": 11,
+            "color": "#182C42"
+        },
+        "callout": {
+            "fontFace": "Segoe UI",
+            "fontSize": 28,
+            "color": "#2563A6"
+        }
+    },
+    "visualStyles": {
+        "page": {
+            "*": {
+                "background": [
+                    {
+                        "color": {
+                            "solid": {
+                                "color": "#F1F5F9"
+                            }
+                        },
+                        "transparency": 0
+                    }
+                ]
+            }
+        },
+        "*": {
+            "*": {
+                "background": [
+                    {
+                        "show": true,
+                        "color": {
+                            "solid": {
+                                "color": "#FFFFFF"
+                            }
+                        },
+                        "transparency": 0
+                    }
+                ],
+                "border": [
+                    {
+                        "show": true,
+                        "color": {
+                            "solid": {
+                                "color": "#FFFFFF"
+                            }
+                        },
+                        "radius": 6
+                    }
+                ],
+                "dropShadow": [
+                    {
+                        "show": false
+                    }
+                ]
+            }
+        }
+    }
+}
