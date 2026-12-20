@@ -194,7 +194,8 @@ igaming-payments-fraud-analytics/
 │   ├── test_connection.py
 │   └── validate_data.py
 ├── powerbi/
-│   └── dax_measures.txt
+│   ├── dax_measures.txt
+│   └── igaming_analytics.pbix
 ├── screenshots/               # Four report pages and data model
 ├── igaming_analytics.json     # Power BI report theme
 ├── business_insights.md
