@@ -28,7 +28,7 @@ For the detailed interpretation and recommendations, see [Business Insights](bus
 
 ### Payments Overview
 
-Payment approval, deposit and withdrawal volumes, processing fees, monthly trends, provider performance and decline reasons.
+Payment approval rates, deposit and withdrawal volumes, processing fees, monthly payment volume trends, deposit decline reasons by provider and share of successful transactions by provider.
 
 ![Payments Overview](screenshots/payments_performance.png)
 

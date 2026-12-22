@@ -24,6 +24,12 @@ CALCULATE([Total Attempts], KEEPFILTERS(FactPayments[payment_status] = "successf
 Declined Transactions =
 CALCULATE([Total Attempts], KEEPFILTERS(FactPayments[payment_status] = "declined"))
 
+Declined Deposits =
+CALCULATE(
+    [Declined Transactions],
+    KEEPFILTERS(FactPayments[transaction_type] = "deposit")
+)
+
 Decisioned Attempts = [Successful Transactions] + [Declined Transactions]
 
 Payment Approval Rate = DIVIDE([Successful Transactions], [Decisioned Attempts])

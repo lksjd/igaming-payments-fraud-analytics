@@ -42,7 +42,7 @@ Insufficient funds (5,617) and issuer declines (5,380) account for approximately
 | CardFlow | 82.47% |
 | CardBridge | 71.69% |
 
-CardBridge and CardFlow have the two lowest observed deposit approval rates, while together accounting for 46.64% of all successful transactions.
+The deposit decline breakdown shows similar patterns for CardBridge and CardFlow. Insufficient funds and issuer declines account for 68.09% and 67.96% of their respective declined deposits. Further analysis of decline rates relative to decisioned deposit volumes is required to identify potential drivers of lower approval rates.
 
 **Recommendations**
 
